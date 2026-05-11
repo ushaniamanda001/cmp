@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EduPath · Mobile</title>
+
+  <link rel="icon" href="assets/logo-mark.svg" />
+
+  <!-- EduPath design tokens (Figtree, Inter, color, type, spacing, etc) -->
+  <link rel="stylesheet" href="edupath.css" />
+  <!-- Mobile-tuned styles built on top of those tokens -->
+  <link rel="stylesheet" href="mobile.css" />
+
+  <!-- Lucide icons -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+  <style>
+    html, body {
+      margin: 0; padding: 0;
+      width: 100%; min-height: 100%;
+      background: #EEF1EF;
+      font-family: "Inter", system-ui, sans-serif;
+      color: #152A24;
+    }
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 16px;
+      background:
+        radial-gradient(circle at 18% 18%, rgba(188,233,85,0.10), transparent 50%),
+        radial-gradient(circle at 82% 82%, rgba(21,42,36,0.05), transparent 60%),
+        #EEF1EF;
+    }
+    .stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    .stage-meta {
+      text-align: center;
+      max-width: 412px;
+    }
+    .stage-meta h1 {
+      font-family: "Figtree", system-ui, sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+      color: #152A24;
+      letter-spacing: -0.02em;
+      margin: 0 0 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .stage-meta p {
+      font-family: "Inter", system-ui, sans-serif;
+      font-size: 13px;
+      color: #41574A;
+      margin: 0;
+    }
+    .stage-meta .accent { color: #BCE955; background: #152A24; padding: 2px 8px; border-radius: 9999px; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; vertical-align: middle; }
+
+    /* Phone is a flex column: status bar / content / nav bar are inside the AndroidDevice */
+    .phone-wrap {
+      filter: drop-shadow(0 30px 60px rgba(21,42,36,0.18));
+    }
+
+    /* Render target inside Android frame fills its content area */
+    .phone-content { width: 100%; height: 100%; }
+
+    /* Tweaks panel mount — fixed positioned by the panel itself */
+    #tweaks-panel { position: fixed; z-index: 9999; }
+  </style>
+
+  <!-- React + Babel pinned -->
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+
+  <div class="stage">
+    <div class="stage-meta">
+      <h1>EduPath <span class="accent">Mobile</span></h1>
+      <p>Student app for the EduPath Course Management Portal · Android</p>
+    </div>
+
+    <div class="phone-wrap" id="device-mount"></div>
+  </div>
+
+  <div id="tweaks-panel"></div>
+
+  <!-- Mount the Android frame around the EduPath app -->
+  <script type="text/babel" src="android-frame.jsx"></script>
+  <script type="text/babel" src="tweaks-panel.jsx"></script>
+  <script type="text/babel" src="mobile-ui.jsx"></script>
+  <script type="text/babel" src="data.jsx"></script>
+  <script type="text/babel" src="screens-discover.jsx"></script>
+  <script type="text/babel" src="screens-learning.jsx"></script>
+  <script type="text/babel" src="app.jsx"></script>
+</body>
+</html>

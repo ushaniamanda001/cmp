@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "EduPath",
+    "slug": "edupath",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "platforms": ["ios", "android"],
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#152A24"
+      }
+    }
+  }
+}

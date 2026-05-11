@@ -1,0 +1,12 @@
+export { default as OnboardingScreen } from './Onboarding';
+export { default as SignInScreen } from './SignIn';
+export { default as HomeScreen } from './Home';
+export { default as CatalogScreen } from './Catalog';
+export { default as SearchScreen } from './Search';
+export { default as CourseDetailScreen } from './CourseDetail';
+export { default as LessonPlayerScreen } from './LessonPlayer';
+export { default as MyCoursesScreen } from './MyCourses';
+export { default as NotificationsScreen } from './Notifications';
+export { default as ProfileScreen } from './Profile';
+export { default as SettingsScreen } from './Settings';
+export { default as CertificatesScreen } from './Certificates';
