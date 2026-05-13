@@ -12,13 +12,15 @@ import {
   LogoMark,
   SectionHeader,
 } from '@components/index';
-import { CERTIFICATES, USER } from '@data/index';
+import { USER } from '@data/index';
+import type { User } from '@models/user';
 import { colors, fontFamily, radii } from '@constants/theme';
 import type { AppTabScreenProps } from '@navigation/types';
 import { useAuth } from '@navigation/authContext';
 
 const ProfileScreen = ({ navigation }: AppTabScreenProps<'Profile'>): JSX.Element => {
-  const { signOut } = useAuth();
+  const { signOut, currentUser } = useAuth();
+  const user: User = currentUser ?? USER;
 
   return (
     <SafeAreaView style={styles.root} edges={['top']}>
@@ -28,21 +30,27 @@ const ProfileScreen = ({ navigation }: AppTabScreenProps<'Profile'>): JSX.Elemen
         <View style={{ paddingHorizontal: 16, paddingBottom: 16 }}>
           <HeroDark>
             <View style={{ alignItems: 'center' }}>
-              <Avatar name={USER.name} size={68} />
-              <Text style={styles.name}>{USER.name}</Text>
-              <Text style={styles.email}>{USER.email}</Text>
+              <Avatar name={user.name} size={68} src={user.avatarUri ?? undefined} />
+              <Text style={styles.name}>{user.name}</Text>
+              <Text style={styles.email}>{user.email}</Text>
               <View style={styles.metaRow}>
                 <View style={styles.metaItem}>
                   <Icon name="map-pin" size={11} color="rgba(255,255,255,0.65)" />
-                  <Text style={styles.metaText}>{USER.city}</Text>
+                  <Text style={styles.metaText}>{user.city}</Text>
                 </View>
                 <Text style={styles.metaText}>·</Text>
                 <View style={styles.metaItem}>
                   <Icon name="calendar" size={11} color="rgba(255,255,255,0.65)" />
-                  <Text style={styles.metaText}>{USER.joined}</Text>
+                  <Text style={styles.metaText}>{user.joined}</Text>
                 </View>
               </View>
-              <Button variant="primary" size="sm" iconAfter="edit-2" style={{ marginTop: 14 }}>
+              <Button
+                variant="primary"
+                size="sm"
+                iconAfter="edit-2"
+                style={{ marginTop: 14 }}
+                onPress={() => navigation.navigate('EditProfile')}
+              >
                 Edit profile
               </Button>
             </View>
@@ -51,16 +59,16 @@ const ProfileScreen = ({ navigation }: AppTabScreenProps<'Profile'>): JSX.Elemen
 
         <View style={styles.statsRow}>
           <View style={styles.stat}>
-            <Text style={styles.statNum}>{USER.stats.enrolled}</Text>
+            <Text style={styles.statNum}>{user.stats.enrolled}</Text>
             <Text style={styles.statLbl}>Enrolled</Text>
           </View>
           <View style={styles.stat}>
-            <Text style={styles.statNum}>{USER.stats.completed}</Text>
+            <Text style={styles.statNum}>{user.stats.completed}</Text>
             <Text style={styles.statLbl}>Completed</Text>
           </View>
           <View style={styles.stat}>
             <Text style={styles.statNum}>
-              {USER.stats.hours}
+              {user.stats.hours}
               <Text style={styles.statUnit}>h</Text>
             </Text>
             <Text style={styles.statLbl}>Watched</Text>
@@ -69,22 +77,13 @@ const ProfileScreen = ({ navigation }: AppTabScreenProps<'Profile'>): JSX.Elemen
 
         <SectionHeader title="Activity" />
         <View style={styles.listGroup}>
-          <ListRow
-            icon="award"
-            title="Certificates"
-            sub={`${CERTIFICATES.length} earned`}
-            onPress={() => navigation.navigate('Certificates')}
-          />
           <ListRow icon="bookmark" title="Saved lessons" sub="14 saved" />
-          <ListRow icon="history" title="Watch history" sub="Past 30 days" />
-          <ListRow icon="message-square" title="Discussions" sub="3 active threads" isLast />
+          <ListRow icon="history" title="Watch history" sub="Past 30 days" isLast />
         </View>
 
         <SectionHeader title="Account" />
         <View style={styles.listGroup}>
           <ListRow icon="settings" title="Settings" onPress={() => navigation.navigate('Settings')} />
-          <ListRow icon="life-buoy" title="Help & support" />
-          <ListRow icon="file-text" title="Terms & privacy" />
           <ListRow icon="log-out" title="Sign out" onPress={signOut} danger isLast />
         </View>
 

@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Icon from '@components/Icon';
 import { colors, courseGradients, fontFamily, radii } from '@constants/theme';
-import type { CourseKind } from '@types/course';
+import type { CourseKind } from '@models/course';
 
 type CourseCoverProps = {
   kind?: CourseKind;
@@ -29,7 +29,7 @@ const CourseCover = ({ kind = 'math', emblem, size = 64, big = false, tag, style
   const iconSize = big ? 56 : Math.round(size * 0.42);
   return (
     <LinearGradient
-      colors={colorsPair as unknown as string[]}
+      colors={colorsPair as unknown as readonly [string, string, ...string[]]}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={[

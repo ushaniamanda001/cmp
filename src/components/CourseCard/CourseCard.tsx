@@ -4,7 +4,7 @@ import Icon from '@components/Icon';
 import CourseCover from '@components/CourseCover';
 import ProgressBar from '@components/ProgressBar';
 import { colors, fontFamily, radii } from '@constants/theme';
-import type { Course } from '@types/course';
+import type { Course } from '@models/course';
 
 type CourseCardProps = {
   course: Course;

@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import Icon from '@components/Icon';
 import { colors, fontFamily, radii } from '@constants/theme';
-import type { Course, Lesson, SyllabusSection } from '@types/course';
+import type { Course, Lesson, SyllabusSection } from '@models/course';
 
 type Props = {
   course: Course;

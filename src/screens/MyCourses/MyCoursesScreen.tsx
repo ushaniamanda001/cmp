@@ -15,7 +15,7 @@ import {
 import { COURSES } from '@data/index';
 import { colors, fontFamily, radii } from '@constants/theme';
 import type { AppTabScreenProps } from '@navigation/types';
-import type { Course } from '@types/course';
+import type { Course } from '@models/course';
 
 const TABS = [
   { id: 'inprog', label: 'In progress' },

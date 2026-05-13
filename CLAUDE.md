@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-**EduPath** — an Expo / React Native (TypeScript, RN 0.73, Expo SDK 50) learning app. The repo name is `cmp`; the public app slug is `edupath`.
+**EduPath** — an Expo / React Native (TypeScript, RN 0.81, Expo SDK 54, React 19.1) learning app. The repo name is `cmp`; the public app slug is `edupath`.
 
 ## Commands
 
@@ -24,20 +24,23 @@ Run a single test: `npx jest __tests__/App.test.tsx` (or `npx jest -t "<test nam
 
 ### Navigation tree (the spine of the app)
 
-`App.tsx` → `SafeAreaProvider` → `RootNavigator`, which wraps the tree in `AuthProvider` + `NavigationContainer` and **switches on `signedIn`**:
+`App.tsx` → `SafeAreaProvider` → `RootNavigator`, which wraps the tree in `AuthProvider` + `NavigationContainer` and **branches on `currentUser` (role-based routing)** — there is no single "signed-in stack":
 
-- **Not signed in** → `AuthStack`: `Onboarding`, `SignIn`
-- **Signed in** → `AppStack`: a native stack containing
-  - `Tabs` (the `AppTabs` bottom tab navigator: `Home`, `Catalog`, `MyCourses`, `Notifications`, `Profile`) — uses the custom `Tabbar` component (`src/components/Tabbar`) and shows badges via `<Tabbar badges={{ Notifications: 3 }} />`
-  - Modal/detail screens stacked on top of the tabs: `CourseDetail`, `LessonPlayer` (slide-from-bottom), `Search`, `Settings`, `Certificates`
+- `currentUser == null` → `AuthStack`: `Onboarding`, `SignIn`, `Register`
+- `currentUser.mustChangePassword` → renders `ChangePasswordScreen` directly (no navigator) — forced first-login flow for admin-created accounts
+- `currentUser.role === 'super_admin'` → `SuperAdminStack`: admin management (`AdminList`, `CreateAdmin`, `AdminDetail`, `AuditLog`) **plus all Admin screens reused as child routes**
+- `currentUser.role === 'admin'` → `AdminStack`: `Dashboard`, `PendingRegistrations`, `EnrollmentRequests`, `StudentsList`, `StudentDetail`, `CoursesList`, `CourseEditor`, `CoursePreview`
+- `currentUser.role === 'learner'` → `AppStack`:
+  - `Tabs` (`AppTabs` bottom tabs: `Home`, `Catalog`, `MyCourses`, `Notifications`, `Profile`) — uses the custom `Tabbar` component and shows badges via `<Tabbar badges={{ Notifications: 3 }} />`
+  - Modal/detail screens stacked over the tabs: `CourseDetail`, `LessonPlayer` (slide-from-bottom), `Search`, `Settings`, `Certificates`, `CoursePreview`
 
-`src/navigation/types.ts` is the source of truth for param lists (`AuthStackParamList`, `AppTabsParamList`, `AppStackParamList`). When adding a screen, update both the relevant navigator and the param list type.
+`src/navigation/types.ts` is the single source of truth for param lists (`AuthStackParamList`, `AppTabsParamList`, `AppStackParamList`, `AdminStackParamList`, `SuperAdminStackParamList`). When adding a screen, update **both** the relevant navigator and the param list type. Several Admin screens are reused by `SuperAdminStack`, so their param shapes must stay compatible across both lists.
 
-Auth state lives in `src/navigation/authContext.tsx` as an in-memory `useState` boolean (no persistence yet). `useAuth()` exposes `signedIn`, `signIn()`, `signOut()`.
+Auth state lives in `src/navigation/authContext.tsx` (in-memory `useState`, no persistence). `useAuth()` exposes `currentUser`, `signedIn`, `signIn(email, password)` (returns `SignInResult` — `{ ok: true, user } | { ok: false, reason }` with reason ∈ `not_found | bad_password | suspended | pending | rejected | locked`), `signOut`, `changePassword(newPassword)`, `registerLearner({ firstName, lastName, email, password })`, `sendPasswordResetEmail(email)`, and `refresh(user)`. All side-effectful methods delegate to `@services/admin`.
 
 ### Path aliases — keep two files in sync
 
-Imports use `@components/*`, `@screens/*`, `@navigation/*`, `@services/*`, `@hooks/*`, `@store/*`, `@utils/*`, `@types/*`, `@constants/*`, `@assets/*`, `@config/*`, `@data/*`.
+Imports use `@components/*`, `@screens/*`, `@navigation/*`, `@services/*`, `@hooks/*`, `@store/*`, `@utils/*`, `@models/*`, `@constants/*`, `@assets/*`, `@data/*`.
 
 These aliases are declared **twice** and must match:
 - `tsconfig.json` `compilerOptions.paths` (for the TS compiler / editors)
@@ -45,15 +48,30 @@ These aliases are declared **twice** and must match:
 
 If you add a new alias, edit both.
 
-### Data layer (currently mocked)
+### Data layer
 
-- `src/data/` exports static mock collections (`COURSES`, `NOTIFS`, `CERTIFICATES`, `USER`) consumed directly by screens.
-- `src/services/api/` contains an axios client (`client.ts`) configured from `src/config/env.ts` (`API_BASE_URL`, `API_TIMEOUT`, `APP_ENV`) and an `endpoints.ts` stub. The API layer is scaffolded but not yet wired into screens — screens read from `@data/*` today. Replace mock reads with `apiClient` calls when backend endpoints land.
-- `src/store/index.ts` is an empty placeholder (`export {}`) — no global store yet; component-local state + React Context is the current pattern.
+**This project is frontend-only by design.** No backend, no API client, no real network calls. Screens read from two sources:
+
+- `src/data/` — static mock collections (`COURSES`, `NOTIFS`, `CERTIFICATES`, `USER`) for the learner-facing UI.
+- `src/services/admin/` — in-memory mock services that simulate "server" behavior for the Admin / Super Admin / authentication flows:
+  - `adminService.ts` owns the users store, password-policy enforcement, the audit log, admin notifications, and failed-attempt tracking. The failed-attempt window mirrors a Firebase Auth abuse-detection profile (10 attempts / 15 minutes per email → `locked`).
+  - `moduleService.ts` owns the enrollments store, the admin-side courses store (`AdminCourse`, distinct from the learner-facing `Course` in `src/data/courses.ts`), and dashboard counts. It imports from `adminService` via the `_admin` namespace — keep that one-way dependency.
+  - Reflect server-style behavior: throw `ConflictError` on duplicates, record an `AuditEvent` for every mutation that a real backend would log, and refuse destructive actions that would leave zero active super admins.
+- `src/store/index.ts` is an empty placeholder. No global store yet; React Context + component state is the pattern.
+
+State does **not** persist across Metro reloads — that's intentional. When a spec mentions backend-only operations (Firebase Admin SDK, Express middleware, persistent DB), implement the equivalent UX flow against the admin services instead.
+
+**Seed accounts for manual testing** (defined in `seedUsers` inside `adminService.ts`):
+- Super admin — `root@edupath.app` / `Root!Pass123`
+- Admin (active) — `priya.admin@edupath.app` / `Admin!Pass123`
+- Admin (suspended, for testing rejection paths) — `daniel.admin@edupath.app` / `Admin!Pass123`
+- Learner — `anjali.silva@futurecx.com` / `Learner!Pass1`
+
+The learner seed user shares the same `id` (`u_learner_demo`) as the `USER` mock in `src/data/user.ts` — these two records intentionally coincide.
 
 ### Domain types
 
-`src/types/` defines `Course`, `Certificate`, `Notification`, `User`. `Course` is referenced from navigation param lists (e.g. `CourseDetail: { course: Course }`), so changing it ripples through navigation typing.
+`src/types/` (aliased as `@models/*`) defines and re-exports `User` (with `UserRole = 'super_admin' | 'admin' | 'learner'`, `UserStatus`, `UserStats`), audit types (`AuditAction`, `AuditEvent`, `AuditFilter`, `AdminNotification`), enrollment / admin-course types (`EnrollmentRequest`, `EnrollmentStatus`, `AdminCourse`, `AdminCourseStatus`), and the learner-facing `Course`, `Certificate`, `Notification`. `Course` is referenced from navigation param lists (e.g. `CourseDetail: { course: Course }`), so changing it ripples through navigation typing. `User.name` is a derived field (`firstName + ' ' + lastName`) — populate it via the `mkUser` helper in `adminService.ts` rather than setting it by hand.
 
 ### Theme
 
@@ -61,7 +79,13 @@ If you add a new alias, edit both.
 
 ### Components
 
-Reusable UI lives in `src/components/<Component>/` and is re-exported from `src/components/index.ts`. Examples: `Button`, `AppBar`, `CourseCard`, `Tabbar`, `MiniPlayer`, `HeroDark`, `LogoMark` (which also exports `LogoLockup`).
+Reusable UI lives in `src/components/<Component>/` and is re-exported from `src/components/index.ts`. Examples: `Button`, `AppBar`, `CourseCard`, `Tabbar`, `MiniPlayer`, `HeroDark`, `LogoMark` (which also exports `LogoLockup`), `YouTubeEmbed`.
+
+### Video embedding and password policy
+
+Video playback is YouTube-only and goes through `YouTubeEmbed` (`src/components/YouTubeEmbed/`), which renders a `react-native-webview` pointed at `youtube-nocookie.com` so the raw URL is never exposed in the UI as text. URL/ID parsing lives in `@utils/youtube` (`parseYouTubeId` accepts `watch?v=`, `youtu.be/`, `embed/`, `shorts/`, or a bare 11-char ID).
+
+Password rules are centralized in `@utils/passwordPolicy` — `checkPasswordPolicy(pwd)` returns `{ ok, reasons[] }` (≥10 chars, lower + upper + digit + symbol) and `passwordPolicyHint` is the human-readable summary used by registration / change-password screens. The admin service calls `checkPasswordPolicy` on every write; UI should call it too for inline validation rather than duplicating the regex.
 
 ## `src/primary-designs/` — design handoff, not app code
 

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   AppBar,
@@ -15,7 +15,9 @@ import {
 import { COURSES } from '@data/index';
 import { colors, fontFamily, radii } from '@constants/theme';
 import type { AppTabScreenProps } from '@navigation/types';
-import type { Course, CourseKind } from '@types/course';
+import type { Course, CourseKind } from '@models/course';
+import { listCourses } from '@services/admin';
+import { parseYouTubeId } from '@utils/youtube';
 
 type CategoryId = 'all' | CourseKind;
 
@@ -34,6 +36,10 @@ const CatalogScreen = ({ navigation }: AppTabScreenProps<'Catalog'>): JSX.Elemen
   const filtered = cat === 'all' ? COURSES : COURSES.filter((c) => c.kind === cat);
   const onCourse = (c: Course) => navigation.navigate('CourseDetail', { course: c });
   const onSearch = () => navigation.navigate('Search');
+  const adminCourses = useMemo(
+    () => listCourses({ status: 'published', page: 1, pageSize: 20 }).items.filter((c) => parseYouTubeId(c.youtubeUrl)),
+    [],
+  );
 
   return (
     <SafeAreaView style={styles.root} edges={['top']}>
@@ -67,6 +73,30 @@ const CatalogScreen = ({ navigation }: AppTabScreenProps<'Catalog'>): JSX.Elemen
             <Icon name="trophy" size={64} strokeWidth={1.2} color="rgba(188,233,85,0.55)" />
           </View>
         </View>
+
+        {adminCourses.length > 0 ? (
+          <>
+            <SectionHeader title="Video lessons from your instructors" />
+            <View style={styles.adminList}>
+              {adminCourses.map((c) => (
+                <Pressable
+                  key={c.id}
+                  style={styles.adminCard}
+                  onPress={() => navigation.navigate('CoursePreview', { courseId: c.id })}
+                >
+                  <View style={styles.adminThumb}>
+                    <Icon name="play-circle" size={28} color={colors.white} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.adminTitle}>{c.title}</Text>
+                    <Text style={styles.adminMeta}>by {c.ownerName} · {c.enrolledCount} enrolled</Text>
+                  </View>
+                  <Icon name="chevron-right" size={18} color={colors.muted} />
+                </Pressable>
+              ))}
+            </View>
+          </>
+        ) : null}
 
         <SectionHeader title={cat === 'all' ? 'All courses' : `${CATEGORIES.find((c) => c.id === cat)?.label} courses`} />
 
@@ -174,6 +204,27 @@ const styles = StyleSheet.create({
     color: colors.bodyGreen,
     textAlign: 'center',
   },
+  adminList: { paddingHorizontal: 16, gap: 10, marginBottom: 8 },
+  adminCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.stroke,
+    borderRadius: radii.lg,
+    padding: 12,
+  },
+  adminThumb: {
+    width: 56,
+    height: 56,
+    borderRadius: 10,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  adminTitle: { fontFamily: fontFamily.heading, fontSize: 14.5, fontWeight: '700', color: colors.primary },
+  adminMeta: { fontFamily: fontFamily.body, fontSize: 11.5, color: colors.muted, marginTop: 2 },
 });
 
 export default CatalogScreen;

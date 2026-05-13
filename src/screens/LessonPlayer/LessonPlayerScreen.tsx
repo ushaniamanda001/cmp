@@ -2,14 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Avatar, Button, Celebration, Icon, IconButton, TabStrip } from '@components/index';
+import { Button, Celebration, Icon, IconButton, TabStrip } from '@components/index';
 import { colors, fontFamily, radii } from '@constants/theme';
 import type { AppStackScreenProps } from '@navigation/types';
 
 const TABS = [
   { id: 'lessons', label: 'Lessons' },
   { id: 'materials', label: 'Materials' },
-  { id: 'discussion', label: 'Q&A' },
 ];
 
 type Status = 'done' | 'active' | 'todo';
@@ -192,38 +191,6 @@ const LessonPlayerScreen = ({ navigation }: AppStackScreenProps<'LessonPlayer'>)
                 <Icon name="download" size={16} color={colors.muted} />
               </View>
             ))}
-          </View>
-        )}
-
-        {tab === 'discussion' && (
-          <View style={{ marginTop: 14 }}>
-            <View style={styles.qaCard}>
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <Avatar name="Mira P" size={32} accent={colors.primary} />
-                <View style={{ flex: 1 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Text style={styles.qaName}>Mira P.</Text>
-                    <Text style={styles.qaWhen}>· 2d ago</Text>
-                  </View>
-                  <Text style={styles.qaBody}>
-                    For practice problem 4, did anyone else get x = 7? Worked through it twice.
-                  </Text>
-                  <View style={styles.qaActions}>
-                    <View style={styles.qaActionItem}>
-                      <Icon name="thumbs-up" size={11} color={colors.bodyGreen} />
-                      <Text style={styles.qaActionText}>4</Text>
-                    </View>
-                    <View style={styles.qaActionItem}>
-                      <Icon name="message-circle" size={11} color={colors.bodyGreen} />
-                      <Text style={styles.qaActionText}>2 replies</Text>
-                    </View>
-                  </View>
-                </View>
-              </View>
-            </View>
-            <Button variant="secondary" size="sm" block icon="plus" style={{ marginTop: 12 }}>
-              Ask a question
-            </Button>
           </View>
         )}
 

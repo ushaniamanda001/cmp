@@ -1,4 +1,4 @@
-import type { Certificate } from '@types/certificate';
+import type { Certificate } from '@models/certificate';
 
 export const CERTIFICATES: Certificate[] = [
   { id: 'c1', title: 'Foundations of Statistics', issued: 'Mar 2026', hours: '12h' },

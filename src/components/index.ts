@@ -21,3 +21,4 @@ export { default as StreakRing } from './StreakRing';
 export { default as MiniPlayer } from './MiniPlayer';
 export { default as Celebration } from './Celebration';
 export { default as Tabbar } from './Tabbar';
+export { default as YouTubeEmbed } from './YouTubeEmbed';

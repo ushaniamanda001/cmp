@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppBar, Button, Icon } from '@components/index';
 import { NOTIFS } from '@data/index';
 import { colors, fontFamily, radii } from '@constants/theme';
-import type { Notification } from '@types/notification';
+import type { Notification } from '@models/notification';
 
 const TONE_BG: Record<Notification['tone'], string> = {
   success: colors.successBg,

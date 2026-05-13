@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Eyebrow, Icon, LogoLockup, StreakRing } from '@components/index';
 import { colors, fontFamily, radii } from '@constants/theme';
-import { useAuth } from '@navigation/authContext';
+import type { AuthStackScreenProps } from '@navigation/types';
 
 type Slide = {
   eyebrow: string;
@@ -37,20 +37,20 @@ const SLIDES: Slide[] = [
   },
 ];
 
-const OnboardingScreen = (): JSX.Element => {
+const OnboardingScreen = ({ navigation }: AuthStackScreenProps<'Onboarding'>): JSX.Element => {
   const [i, setI] = useState(0);
-  const { signIn } = useAuth();
   const last = i === SLIDES.length - 1;
   const slide = SLIDES[i];
 
-  const onFinish = () => signIn();
+  const onFinish = () => navigation.navigate('Register');
+  const onSkip = () => navigation.navigate('SignIn');
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
       <View style={styles.topRow}>
         <LogoLockup height={20} reversed />
-        <Pressable onPress={onFinish}>
-          <Text style={styles.skip}>Skip</Text>
+        <Pressable onPress={onSkip}>
+          <Text style={styles.skip}>Sign in</Text>
         </Pressable>
       </View>
 

@@ -5,7 +5,7 @@ import { Button, Chip, CourseRow, Icon, IconButton, SearchBar } from '@component
 import { COURSES } from '@data/index';
 import { colors, fontFamily } from '@constants/theme';
 import type { AppStackScreenProps } from '@navigation/types';
-import type { Course } from '@types/course';
+import type { Course } from '@models/course';
 
 const RECENTS = ['linear equations', 'states of matter', 'essay writing'];
 const TRENDING = ['Mathematics', 'Statistics', 'Communication', 'Programming'];

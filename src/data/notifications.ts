@@ -1,4 +1,4 @@
-import type { Notification } from '@types/notification';
+import type { Notification } from '@models/notification';
 
 export const NOTIFS: Notification[] = [
   { id: 'n1', ico: 'check-circle', tone: 'success', title: 'Enrolment approved · Mathematics Foundations', body: 'You can now access lessons and materials.', when: '12 min ago', read: false },

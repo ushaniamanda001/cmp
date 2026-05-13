@@ -18,11 +18,14 @@ import CourseCover from '@components/CourseCover';
 import { COURSES, USER } from '@data/index';
 import { colors, fontFamily, radii } from '@constants/theme';
 import type { AppTabScreenProps } from '@navigation/types';
-import type { Course } from '@types/course';
+import type { Course } from '@models/course';
+import { listCourses } from '@services/admin';
+import { parseYouTubeId } from '@utils/youtube';
 
 const HomeScreen = ({ navigation }: AppTabScreenProps<'Home'>): JSX.Element => {
   const inProgress = COURSES.filter((c) => c.progress > 0);
   const recommended = COURSES.filter((c) => c.progress === 0).slice(0, 3);
+  const adminCourses = listCourses({ status: 'published', page: 1, pageSize: 10 }).items.filter((c) => parseYouTubeId(c.youtubeUrl));
 
   const onCourse = (c: Course) => navigation.navigate('CourseDetail', { course: c });
   const onContinue = () => navigation.navigate('LessonPlayer', { course: COURSES[0] });
@@ -127,20 +130,31 @@ const HomeScreen = ({ navigation }: AppTabScreenProps<'Home'>): JSX.Element => {
           ))}
         </View>
 
-        {/* What's new */}
-        <SectionHeader title="What's new this week" />
-        <View style={styles.whatsNewWrap}>
-          <Pressable style={styles.whatsNewCard}>
-            <View style={styles.whatsNewIcon}>
-              <Icon name="sparkles" size={20} color={colors.primary} />
+        {adminCourses.length > 0 ? (
+          <>
+            <SectionHeader title="Featured video lessons" />
+            <View style={styles.featuredList}>
+              {adminCourses.map((c) => (
+                <Pressable
+                  key={c.id}
+                  style={styles.featuredCard}
+                  onPress={() => navigation.navigate('CoursePreview', { courseId: c.id })}
+                >
+                  <View style={styles.featuredThumb}>
+                    <Icon name="play-circle" size={32} color={colors.white} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.featuredTitle}>{c.title}</Text>
+                    <Text style={styles.featuredOwner}>by {c.ownerName}</Text>
+                    <Text style={styles.featuredMeta}>{c.enrolledCount} enrolled · Tap to watch</Text>
+                  </View>
+                  <Icon name="chevron-right" size={18} color={colors.muted} />
+                </Pressable>
+              ))}
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.whatsNewTitle}>2 new lessons in Mathematics</Text>
-              <Text style={styles.whatsNewBody}>Sequences, and Word problems with linear equations.</Text>
-            </View>
-            <Icon name="chevron-right" size={18} color={colors.muted} />
-          </Pressable>
-        </View>
+          </>
+        ) : null}
+
       </ScrollView>
     </View>
   );
@@ -335,6 +349,28 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.bodyGreen,
   },
+  featuredList: { paddingHorizontal: 16, gap: 10 },
+  featuredCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.stroke,
+    borderRadius: radii.lg,
+    padding: 12,
+  },
+  featuredThumb: {
+    width: 64,
+    height: 64,
+    borderRadius: 12,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  featuredTitle: { fontFamily: fontFamily.heading, fontSize: 14.5, fontWeight: '700', color: colors.primary },
+  featuredOwner: { fontFamily: fontFamily.body, fontSize: 11.5, color: colors.muted, marginTop: 2 },
+  featuredMeta: { fontFamily: fontFamily.body, fontSize: 11, color: colors.muted, marginTop: 4 },
 });
 
 export default HomeScreen;

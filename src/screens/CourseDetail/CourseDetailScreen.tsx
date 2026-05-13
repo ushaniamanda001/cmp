@@ -12,7 +12,7 @@ import {
 import CourseCover from '@components/CourseCover';
 import { colors, fontFamily, radii } from '@constants/theme';
 import type { AppStackScreenProps } from '@navigation/types';
-import type { Course, Lesson } from '@types/course';
+import type { Course, Lesson } from '@models/course';
 import SyllabusList from './SyllabusList';
 import ReviewList from './ReviewList';
 
@@ -139,7 +139,6 @@ const AboutTab = ({ course }: { course: Course }): JSX.Element => {
     { ico: 'play-circle', label: `${course.lessons} on-demand video` },
     { ico: 'file-text', label: 'Practice worksheets · 8 PDFs' },
     { ico: 'clipboard-check', label: 'End-of-section quizzes' },
-    { ico: 'award', label: 'Certificate of completion' },
   ];
 
   return (
