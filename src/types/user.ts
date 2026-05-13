@@ -1,6 +1,6 @@
-export type UserRole = 'super_admin' | 'admin' | 'learner';
+export type UserRole = 'super_admin' | 'admin' | 'student';
 
-export type UserStatus = 'active' | 'suspended' | 'pending' | 'rejected';
+export type UserStatus = 'approved' | 'suspended' | 'pending_approval' | 'rejected';
 
 export type UserStats = {
   enrolled: number;
@@ -10,12 +10,15 @@ export type UserStats = {
 };
 
 export type User = {
-  id: string;
+  uid: string;
   firstName: string;
   lastName: string;
   name: string; // derived = firstName + ' ' + lastName
   email: string;
   role: UserRole;
+  // Full set of roles for dual-role users (e.g. promoted students). RootNavigator
+  // gates on this array, not the single `role`. SPEC §7.4.
+  roles: UserRole[];
   status: UserStatus;
   mustChangePassword: boolean;
   createdAt: string;
@@ -23,5 +26,5 @@ export type User = {
   joined: string;
   city: string;
   stats: UserStats;
-  avatarUri: string | null;
+  profilePhotoUrl: string | null;
 };

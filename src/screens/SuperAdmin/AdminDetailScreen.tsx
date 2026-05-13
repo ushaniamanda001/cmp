@@ -13,6 +13,7 @@ import {
 } from '@services/admin';
 import { useAuth } from '@navigation/authContext';
 import { formatDateTime, relativeTime } from '@utils/format';
+import { userStatusLabel } from '@utils/userStatusLabel';
 import type { SuperAdminStackScreenProps } from '@navigation/types';
 
 const AdminDetailScreen = ({ route, navigation }: SuperAdminStackScreenProps<'AdminDetail'>): JSX.Element => {
@@ -37,7 +38,7 @@ const AdminDetailScreen = ({ route, navigation }: SuperAdminStackScreenProps<'Ad
     );
   }
 
-  const isSelf = user.id === currentUser?.id;
+  const isSelf = user.uid === currentUser?.uid;
   const suspended = user.status === 'suspended';
 
   const safe = (fn: () => void) => {
@@ -55,7 +56,7 @@ const AdminDetailScreen = ({ route, navigation }: SuperAdminStackScreenProps<'Ad
       `Suspending ${user.name} immediately revokes their tokens and prevents login until reactivated.`,
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Suspend', style: 'destructive', onPress: () => safe(() => suspendAdmin(currentUser!.id, user.id)) },
+        { text: 'Suspend', style: 'destructive', onPress: () => safe(() => suspendAdmin(currentUser!.uid, user.uid)) },
       ],
     );
 
@@ -70,7 +71,7 @@ const AdminDetailScreen = ({ route, navigation }: SuperAdminStackScreenProps<'Ad
           style: 'destructive',
           onPress: () =>
             safe(() => {
-              deleteAdmin(currentUser!.id, user.id);
+              deleteAdmin(currentUser!.uid, user.uid);
               navigation.goBack();
             }),
         },
@@ -83,7 +84,7 @@ const AdminDetailScreen = ({ route, navigation }: SuperAdminStackScreenProps<'Ad
       `${user.name} will become a regular Admin. The system requires at least one active Super Admin.`,
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Demote', style: 'destructive', onPress: () => safe(() => demoteFromSuperAdmin(currentUser!.id, user.id)) },
+        { text: 'Demote', style: 'destructive', onPress: () => safe(() => demoteFromSuperAdmin(currentUser!.uid, user.uid)) },
       ],
     );
 
@@ -100,7 +101,7 @@ const AdminDetailScreen = ({ route, navigation }: SuperAdminStackScreenProps<'Ad
             </View>
             <View style={[styles.pill, suspended ? styles.pillSuspended : styles.pillActive]}>
               <Text style={[styles.pillText, suspended ? { color: colors.error } : { color: colors.successDeep }]}>
-                {suspended ? 'Suspended' : 'Active'}
+                {userStatusLabel(user.status)}
               </Text>
             </View>
           </View>
@@ -110,7 +111,7 @@ const AdminDetailScreen = ({ route, navigation }: SuperAdminStackScreenProps<'Ad
             <KV label="Created" value={formatDateTime(user.createdAt)} />
             <KV label="Last login" value={user.lastLoginAt ? formatDateTime(user.lastLoginAt) : 'never'} />
             <KV label="Last login (relative)" value={relativeTime(user.lastLoginAt)} />
-            <KV label="Account ID" value={user.id} mono />
+            <KV label="UID" value={user.uid} mono />
           </View>
         </View>
 
@@ -123,7 +124,7 @@ const AdminDetailScreen = ({ route, navigation }: SuperAdminStackScreenProps<'Ad
 
         <View style={styles.actions}>
           {suspended ? (
-            <Button variant="primary" size="lg" block icon="play" onPress={() => safe(() => reactivateAdmin(currentUser!.id, user.id))}>
+            <Button variant="primary" size="lg" block icon="play" onPress={() => safe(() => reactivateAdmin(currentUser!.uid, user.uid))}>
               Reactivate
             </Button>
           ) : (

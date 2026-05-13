@@ -28,7 +28,7 @@ const EnrollmentRequestsScreen = ({ navigation }: AdminStackScreenProps<'Enrollm
           style: decision === 'reject' ? 'destructive' : 'default',
           onPress: () => {
             try {
-              decideEnrollment(currentUser.id, req.id, decision);
+              decideEnrollment(currentUser.uid, req.id, decision);
               setVersion((v) => v + 1);
             } catch (e) {
               Alert.alert('Action failed', e instanceof Error ? e.message : 'Unknown error');

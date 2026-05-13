@@ -30,7 +30,7 @@ const ProfileScreen = ({ navigation }: AppTabScreenProps<'Profile'>): JSX.Elemen
         <View style={{ paddingHorizontal: 16, paddingBottom: 16 }}>
           <HeroDark>
             <View style={{ alignItems: 'center' }}>
-              <Avatar name={user.name} size={68} src={user.avatarUri ?? undefined} />
+              <Avatar name={user.name} size={68} src={user.profilePhotoUrl ?? undefined} />
               <Text style={styles.name}>{user.name}</Text>
               <Text style={styles.email}>{user.email}</Text>
               <View style={styles.metaRow}>

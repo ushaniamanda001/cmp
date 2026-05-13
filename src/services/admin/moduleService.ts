@@ -102,7 +102,7 @@ export const listStudents = (opts: {
   const { page = 1, pageSize = 20, status = 'all', search, courseId } = opts;
   // Pull all users via the admin list isn't right (that's admin-only); but the
   // core service stores the same Users array. Use a dedicated reader.
-  let pool = _admin.allLearners();
+  let pool = _admin.allStudents();
   if (status !== 'all') pool = pool.filter((u) => u.status === status);
   if (search) {
     const q = search.trim().toLowerCase();
@@ -114,32 +114,32 @@ export const listStudents = (opts: {
     const enrolledIds = new Set(
       enrollments.filter((e) => e.status === 'approved' && e.courseId === courseId).map((e) => e.learnerId),
     );
-    pool = pool.filter((u) => enrolledIds.has(u.id));
+    pool = pool.filter((u) => enrolledIds.has(u.uid));
   }
   pool = pool.slice().sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
   return paginate(pool, page, pageSize);
 };
 
-export const suspendStudent = (actorId: string, targetId: string): User => {
-  const actor = _admin.requireAdminOrSuper(actorId);
-  const t = _admin.getStoredUser(targetId);
+export const suspendStudent = (actorUid: string, targetUid: string): User => {
+  const actor = _admin.requireAdminOrSuper(actorUid);
+  const t = _admin.getStoredUser(targetUid);
   if (!t) throw new Error('Student not found');
-  if (t.role !== 'learner') throw new Error('Use the admin module to suspend administrators');
+  if (t.role !== 'student') throw new Error('Use the admin module to suspend administrators');
   if (t.status === 'suspended') return _admin.strip(t);
   t.status = 'suspended';
-  _admin.record(actor, 'admin.suspend', t, 'learner suspended');
+  _admin.record(actor, 'admin.suspend', t, 'student suspended');
   return _admin.strip(t);
 };
 
-export const reactivateStudent = (actorId: string, targetId: string): User => {
-  const actor = _admin.requireAdminOrSuper(actorId);
-  const t = _admin.getStoredUser(targetId);
+export const reactivateStudent = (actorUid: string, targetUid: string): User => {
+  const actor = _admin.requireAdminOrSuper(actorUid);
+  const t = _admin.getStoredUser(targetUid);
   if (!t) throw new Error('Student not found');
-  if (t.role !== 'learner') throw new Error('Use the admin module for administrators');
-  if (t.status === 'active') return _admin.strip(t);
+  if (t.role !== 'student') throw new Error('Use the admin module for administrators');
+  if (t.status === 'approved') return _admin.strip(t);
   if (t.status !== 'suspended') throw new Error('Only suspended accounts can be reactivated here');
-  t.status = 'active';
-  _admin.record(actor, 'admin.reactivate', t, 'learner reactivated');
+  t.status = 'approved';
+  _admin.record(actor, 'admin.reactivate', t, 'student reactivated');
   return _admin.strip(t);
 };
 
@@ -154,17 +154,17 @@ export const listEnrollments = (opts: { status?: EnrollmentStatus | 'all'; page?
 };
 
 export const decideEnrollment = (
-  actorId: string,
+  actorUid: string,
   enrollmentId: string,
   decision: 'approve' | 'reject',
 ): EnrollmentRequest => {
-  const actor = _admin.requireAdminOrSuper(actorId);
+  const actor = _admin.requireAdminOrSuper(actorUid);
   const e = enrollments.find((x) => x.id === enrollmentId);
   if (!e) throw new Error('Enrollment request not found');
   if (e.status !== 'pending') throw new Error('Only pending requests can be decided');
   e.status = decision === 'approve' ? 'approved' : 'rejected';
   e.decidedAt = now();
-  e.decidedBy = actor.id;
+  e.decidedBy = actor.uid;
   if (decision === 'approve') {
     const c = courses.find((cc) => cc.id === e.courseId);
     if (c) c.enrolledCount += 1;
@@ -196,10 +196,10 @@ export const getCourse = (id: string): AdminCourse | null =>
   courses.find((c) => c.id === id) ?? null;
 
 export const upsertCourse = (
-  actorId: string,
+  actorUid: string,
   input: { id?: string; title: string; description: string; status: AdminCourseStatus; youtubeUrl?: string | null },
 ): AdminCourse => {
-  const actor = _admin.requireAdminOrSuper(actorId);
+  const actor = _admin.requireAdminOrSuper(actorUid);
   if (!input.title.trim()) throw new Error('Title is required');
   const normalisedYoutube = (input.youtubeUrl ?? '').trim() || null;
   if (input.id) {
@@ -217,7 +217,7 @@ export const upsertCourse = (
     title: input.title.trim(),
     description: input.description.trim(),
     youtubeUrl: normalisedYoutube,
-    ownerId: actor.id,
+    ownerId: actor.uid,
     ownerName: actor.name,
     status: input.status,
     enrolledCount: 0,
@@ -228,8 +228,8 @@ export const upsertCourse = (
   return c;
 };
 
-export const publishCourse = (actorId: string, courseId: string): AdminCourse => {
-  _admin.requireAdminOrSuper(actorId);
+export const publishCourse = (actorUid: string, courseId: string): AdminCourse => {
+  _admin.requireAdminOrSuper(actorUid);
   const c = courses.find((x) => x.id === courseId);
   if (!c) throw new Error('Course not found');
   c.status = 'published';
@@ -237,8 +237,8 @@ export const publishCourse = (actorId: string, courseId: string): AdminCourse =>
   return c;
 };
 
-export const unpublishCourse = (actorId: string, courseId: string): AdminCourse => {
-  _admin.requireAdminOrSuper(actorId);
+export const unpublishCourse = (actorUid: string, courseId: string): AdminCourse => {
+  _admin.requireAdminOrSuper(actorUid);
   const c = courses.find((x) => x.id === courseId);
   if (!c) throw new Error('Course not found');
   c.status = 'draft';

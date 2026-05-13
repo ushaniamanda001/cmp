@@ -28,7 +28,7 @@ const CreateAdminScreen = ({ navigation }: SuperAdminStackScreenProps<'CreateAdm
           .filter(Boolean)
           .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
           .join(' ') || 'Admin';
-      const u = createAdmin(currentUser.id, { name: derivedName, email, password });
+      const u = createAdmin(currentUser.uid, { name: derivedName, email, password });
       Alert.alert(
         'Admin created',
         `${u.email} is active immediately and must change the password on first login.`,

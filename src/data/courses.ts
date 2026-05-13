@@ -16,24 +16,26 @@ export const COURSES: Course[] = [
     progress: 65,
     description:
       "A structured introduction to the mathematics topics most often tested across professional assessments. You'll work through algebra, geometry and data interpretation with worked examples drawn from real past papers.",
-    syllabus: [
+    semesters: [
       {
         id: 's1',
         title: 'Semester 1 · Foundations',
-        lessons: [
-          { id: 'l1-1', title: 'Number sense & operations', time: '18 min', status: 'done' },
-          { id: 'l1-2', title: 'Fractions, decimals, percents', time: '22 min', status: 'done' },
-          { id: 'l1-3', title: 'Algebra: linear equations', time: '26 min', status: 'active', lessonNum: 8 },
-          { id: 'l1-4', title: 'Algebra: inequalities', time: '20 min', status: 'todo' },
+        order: 1,
+        subjects: [
+          { id: 'sj1-1', title: 'Number sense & operations',    time: '18 min', status: 'done',   youtubeVideoId: 'dQw4w9WgXcQ', order: 1 },
+          { id: 'sj1-2', title: 'Fractions, decimals, percents', time: '22 min', status: 'done',   youtubeVideoId: 'dQw4w9WgXcQ', order: 2 },
+          { id: 'sj1-3', title: 'Algebra: linear equations',     time: '26 min', status: 'active', lessonNum: 8, youtubeVideoId: 'dQw4w9WgXcQ', order: 3 },
+          { id: 'sj1-4', title: 'Algebra: inequalities',         time: '20 min', status: 'todo',   youtubeVideoId: 'dQw4w9WgXcQ', order: 4 },
         ],
       },
       {
         id: 's2',
         title: 'Semester 2 · Applications',
-        lessons: [
-          { id: 'l2-1', title: 'Geometry foundations', time: '24 min', status: 'todo' },
-          { id: 'l2-2', title: 'Measurement', time: '18 min', status: 'todo' },
-          { id: 'l2-3', title: 'Data & statistics', time: '28 min', status: 'todo' },
+        order: 2,
+        subjects: [
+          { id: 'sj2-1', title: 'Geometry foundations', time: '24 min', status: 'todo', youtubeVideoId: 'dQw4w9WgXcQ', order: 1 },
+          { id: 'sj2-2', title: 'Measurement',          time: '18 min', status: 'todo', youtubeVideoId: 'dQw4w9WgXcQ', order: 2 },
+          { id: 'sj2-3', title: 'Data & statistics',    time: '28 min', status: 'todo', youtubeVideoId: 'dQw4w9WgXcQ', order: 3 },
         ],
       },
     ],

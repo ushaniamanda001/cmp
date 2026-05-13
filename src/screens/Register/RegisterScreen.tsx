@@ -6,9 +6,11 @@ import { colors, fontFamily, radii } from '@constants/theme';
 import { useAuth } from '@navigation/authContext';
 import type { AuthStackScreenProps } from '@navigation/types';
 import { checkPasswordPolicy, passwordPolicyHint } from '@utils/passwordPolicy';
+import { auth as authApi, isApiError, type ApiError } from '@services/api';
+import { apiErrorMessage, fieldErrorsLine } from '@utils/apiErrorMessages';
 
 const RegisterScreen = ({ navigation }: AuthStackScreenProps<'Register'>): JSX.Element => {
-  const { registerLearner } = useAuth();
+  const { registerStudent } = useAuth();
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
@@ -34,70 +36,48 @@ const RegisterScreen = ({ navigation }: AuthStackScreenProps<'Register'>): JSX.E
       return;
     }
 
-    const base = process.env.EXPO_PUBLIC_AUTH_REGISTER_URL;
-    if (!base) {
-      setError('Sign-up endpoint is not configured. Set EXPO_PUBLIC_AUTH_REGISTER_URL in .env and restart Expo.');
-      return;
-    }
-    const url = base.replace(/\/+$/, '') + '/auth/register';
-
     setSubmitting(true);
     setServerResponse(null);
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 15000);
     try {
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ firstName, lastName, email, password: pwd }),
-        signal: ctrl.signal,
-      });
-
-      const rawBody = await res.text();
-      // Pretty-print JSON when possible; fall back to raw text otherwise.
-      let prettyBody = rawBody;
-      try {
-        prettyBody = JSON.stringify(JSON.parse(rawBody), null, 2);
-      } catch {
-        /* not JSON — keep raw */
-      }
-      const captured = { status: res.status, body: prettyBody };
+      const res = await authApi.register(
+        { firstName, lastName, email, password: pwd },
+        ctrl.signal,
+      );
+      const captured = { status: 200, body: JSON.stringify(res, null, 2) };
       setServerResponse(captured);
-      console.log('[register] response', captured);
-
-      if (!res.ok) {
-        let msg = `Sign-up failed (${res.status})`;
-        try {
-          const parsed = JSON.parse(rawBody);
-          if (parsed && typeof parsed.message === 'string') msg = parsed.message;
-          else if (parsed && typeof parsed.error === 'string') msg = parsed.error;
-        } catch {
-          /* non-JSON body — keep default msg */
-        }
-        Alert.alert(`Sign-up failed · HTTP ${res.status}`, prettyBody || msg, [{ text: 'OK' }]);
-        setError(msg);
-        return;
-      }
 
       // Reflect into the in-memory admin store so the Pending Registrations
-      // demo UI still surfaces this signup. Swallow if the email already exists
-      // locally — the backend POST is the source of truth here.
+      // demo UI still surfaces this signup. Swallow if the email already
+      // exists locally — the backend POST is the source of truth here.
       try {
-        registerLearner({ firstName, lastName, email, password: pwd });
+        registerStudent({ firstName, lastName, email, password: pwd });
       } catch {
         /* duplicate / policy issue locally — ignore */
       }
-      Alert.alert(`Sign-up OK · HTTP ${res.status}`, prettyBody || '(empty body)', [{ text: 'OK' }]);
+      Alert.alert('Sign-up OK', res.message || '(empty body)', [{ text: 'OK' }]);
       setSubmitted(true);
     } catch (e) {
-      const err = e as { name?: string; message?: string };
-      const msg =
-        err?.name === 'AbortError'
-          ? 'Request timed out. Check the server is reachable at the configured URL.'
-          : err?.message || 'Could not reach sign-up server';
-      Alert.alert('Sign-up error', msg, [{ text: 'OK' }]);
-      setError(msg);
-      console.log('[register] error', err);
+      if (isApiError(e)) {
+        const err = e as ApiError;
+        const fields = fieldErrorsLine(err);
+        const msg = fields ? `${apiErrorMessage(err)}\n${fields}` : apiErrorMessage(err);
+        setServerResponse({
+          status: err.status,
+          body:   JSON.stringify({ code: err.code, message: err.message, details: err.details, requestId: err.requestId }, null, 2),
+        });
+        Alert.alert(`Sign-up failed · HTTP ${err.status}`, msg, [{ text: 'OK' }]);
+        setError(msg);
+      } else {
+        const err = e as { name?: string; message?: string };
+        const msg =
+          err?.name === 'AbortError'
+            ? 'Request timed out. Check the server is reachable.'
+            : err?.message || 'Could not reach sign-up server';
+        Alert.alert('Sign-up error', msg, [{ text: 'OK' }]);
+        setError(msg);
+      }
     } finally {
       clearTimeout(timer);
       setSubmitting(false);

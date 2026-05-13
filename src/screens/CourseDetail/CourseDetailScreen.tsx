@@ -12,7 +12,7 @@ import {
 import CourseCover from '@components/CourseCover';
 import { colors, fontFamily, radii } from '@constants/theme';
 import type { AppStackScreenProps } from '@navigation/types';
-import type { Course, Lesson } from '@models/course';
+import type { Course, Subject } from '@models/course';
 import SyllabusList from './SyllabusList';
 import ReviewList from './ReviewList';
 
@@ -27,7 +27,7 @@ const CourseDetailScreen = ({ navigation, route }: AppStackScreenProps<'CourseDe
   const [tab, setTab] = useState('about');
   const enrolled = course.progress > 0 || course.id === 'math-found' || course.id === 'sci-ess';
 
-  const onLesson = (_lesson?: Lesson) => navigation.navigate('LessonPlayer', { course });
+  const onSubject = (_subject?: Subject) => navigation.navigate('LessonPlayer', { course });
 
   return (
     <View style={styles.root}>
@@ -94,7 +94,7 @@ const CourseDetailScreen = ({ navigation, route }: AppStackScreenProps<'CourseDe
 
         <View style={{ padding: 16 }}>
           {tab === 'about' && <AboutTab course={course} />}
-          {tab === 'syllabus' && <SyllabusList course={course} onLesson={onLesson} />}
+          {tab === 'syllabus' && <SyllabusList course={course} onSubject={onSubject} />}
           {tab === 'reviews' && <ReviewList rating={course.rating} students={course.students} />}
         </View>
       </ScrollView>
@@ -107,7 +107,7 @@ const CourseDetailScreen = ({ navigation, route }: AppStackScreenProps<'CourseDe
                 <Text style={styles.ctaLbl}>Enrolled · {course.progress}% complete</Text>
                 <ProgressBar value={course.progress} style={{ marginTop: 4 }} />
               </View>
-              <Button variant="primary" icon="play" onPress={() => onLesson()}>
+              <Button variant="primary" icon="play" onPress={() => onSubject()}>
                 {course.progress > 0 ? 'Continue' : 'Start'}
               </Button>
             </>

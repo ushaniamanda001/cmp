@@ -10,7 +10,7 @@ import type { User } from '@models/user';
 import type { SuperAdminStackScreenProps } from '@navigation/types';
 
 const PAGE_SIZE = 10;
-type Filter = 'all' | 'active' | 'suspended';
+type Filter = 'all' | 'approved' | 'suspended';
 
 const AdminListScreen = ({ navigation }: SuperAdminStackScreenProps<'AdminList'>): JSX.Element => {
   const { currentUser, signOut } = useAuth();
@@ -61,8 +61,8 @@ const AdminListScreen = ({ navigation }: SuperAdminStackScreenProps<'AdminList'>
 
       <View style={styles.toolbar}>
         <View style={styles.filterRow}>
-          {(['all', 'active', 'suspended'] as Filter[]).map((f) => (
-            <Chip key={f} label={f === 'all' ? 'All' : f === 'active' ? 'Active' : 'Suspended'} active={filter === f} onPress={() => onChangeFilter(f)} />
+          {(['all', 'approved', 'suspended'] as Filter[]).map((f) => (
+            <Chip key={f} label={f === 'all' ? 'All' : f === 'approved' ? 'Active' : 'Suspended'} active={filter === f} onPress={() => onChangeFilter(f)} />
           ))}
         </View>
         <Button variant="primary" size="sm" icon="user-plus" onPress={() => navigation.navigate('CreateAdmin')}>
@@ -72,14 +72,14 @@ const AdminListScreen = ({ navigation }: SuperAdminStackScreenProps<'AdminList'>
 
       <FlatList
         data={data.items}
-        keyExtractor={(u) => u.id}
+        keyExtractor={(u) => u.uid}
         contentContainerStyle={styles.list}
         ItemSeparatorComponent={() => <View style={styles.sep} />}
         renderItem={({ item }) => (
           <AdminRow
             user={item}
-            self={item.id === currentUser?.id}
-            onPress={() => navigation.navigate('AdminDetail', { userId: item.id })}
+            self={item.uid === currentUser?.uid}
+            onPress={() => navigation.navigate('AdminDetail', { userId: item.uid })}
           />
         )}
         ListEmptyComponent={

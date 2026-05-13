@@ -2,19 +2,23 @@ import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import Icon from '@components/Icon';
 import { colors, fontFamily, radii } from '@constants/theme';
-import type { Course, Lesson, SyllabusSection } from '@models/course';
+import type { Course, Semester, Subject } from '@models/course';
+
+// PR 3.1 — the visual shape stays the same (Semester header + flat subject list
+// underneath). PR 3.4 rebuilds this as a 3-level expandable tree once the new
+// inner `Lesson` items are exposed by the API.
 
 type Props = {
   course: Course;
-  onLesson: (lesson: Lesson) => void;
+  onSubject: (subject: Subject) => void;
 };
 
-const FALLBACK: SyllabusSection[] = [
+const FALLBACK: Semester[] = [
   {
     id: 's1',
     title: 'Section 1 · Intro',
-    lessons: Array.from({ length: 4 }, (_, i) => ({
-      id: `l${i}`,
+    subjects: Array.from({ length: 4 }, (_, i) => ({
+      id: `sj${i}`,
       title: `Lesson ${i + 1}`,
       time: `${10 + i * 4} min`,
       status: i < 1 ? 'done' : i === 1 ? 'active' : 'todo',
@@ -22,38 +26,38 @@ const FALLBACK: SyllabusSection[] = [
   },
 ];
 
-const SyllabusList = ({ course, onLesson }: Props): JSX.Element => {
-  const sections = course.syllabus ?? FALLBACK;
+const SyllabusList = ({ course, onSubject }: Props): JSX.Element => {
+  const semesters = course.semesters ?? FALLBACK;
   return (
     <View style={{ gap: 16 }}>
-      {sections.map((sec) => (
-        <View key={sec.id}>
+      {semesters.map((sem) => (
+        <View key={sem.id}>
           <View style={styles.sectionHead}>
-            <Text style={styles.sectionTitle}>{sec.title}</Text>
-            <Text style={styles.sectionCount}>{sec.lessons.length} lessons</Text>
+            <Text style={styles.sectionTitle}>{sem.title}</Text>
+            <Text style={styles.sectionCount}>{sem.subjects.length} lessons</Text>
           </View>
           <View style={styles.card}>
-            {sec.lessons.map((l, i) => {
-              const isLast = i === sec.lessons.length - 1;
-              const status = l.status;
+            {sem.subjects.map((sj, i) => {
+              const isLast = i === sem.subjects.length - 1;
+              const status = sj.status;
               const iconBg =
                 status === 'done' ? 'rgba(61,181,95,0.16)' : status === 'active' ? colors.accent : colors.lightGray;
               const iconColor =
                 status === 'done' ? colors.successDeep : status === 'active' ? colors.primary : colors.bodyGreen;
               return (
                 <Pressable
-                  key={l.id}
-                  onPress={() => onLesson(l)}
+                  key={sj.id}
+                  onPress={() => onSubject(sj)}
                   style={[styles.row, !isLast && styles.divider]}
                 >
                   <View style={[styles.lessonIcon, { backgroundColor: iconBg }]}>
                     <Icon name={status === 'done' ? 'check' : 'play'} size={14} strokeWidth={status === 'done' ? 3 : 2} color={iconColor} />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.lessonTitle}>{l.title}</Text>
+                    <Text style={styles.lessonTitle}>{sj.title}</Text>
                     <View style={styles.lessonMeta}>
                       <Icon name="clock" size={11} color={colors.muted} />
-                      <Text style={styles.lessonMetaText}>{l.time}</Text>
+                      <Text style={styles.lessonMetaText}>{sj.time ?? '—'}</Text>
                       {status === 'active' && <Text style={styles.activeBadge}>· In progress</Text>}
                     </View>
                   </View>

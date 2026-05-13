@@ -22,20 +22,28 @@ let nextUserSeq = 1;
 let nextEventSeq = 1;
 const genId = (prefix: 'u' | 'e') => `${prefix}_${(prefix === 'u' ? nextUserSeq++ : nextEventSeq++).toString().padStart(4, '0')}`;
 
-const mkUser = (u: Omit<StoredUser, 'name' | 'avatarUri'> & { avatarUri?: string | null }): StoredUser => ({
-  avatarUri: null,
+const mkUser = (
+  u: Omit<StoredUser, 'name' | 'profilePhotoUrl' | 'roles'> & {
+    profilePhotoUrl?: string | null;
+    roles?: UserRole[];
+  },
+): StoredUser => ({
+  profilePhotoUrl: null,
   ...u,
+  // Default the roles array to the primary role. Promotion flows (admin /
+  // student dual role per SPEC §7.4) override this explicitly.
+  roles: u.roles ?? [u.role],
   name: `${u.firstName} ${u.lastName}`.trim(),
 });
 
 const seedUsers = (): StoredUser[] => [
   mkUser({
-    id: 'u_super_root',
+    uid: 'u_super_root',
     firstName: 'Root',
     lastName: 'Super Admin',
     email: 'root@edupath.app',
     role: 'super_admin',
-    status: 'active',
+    status: 'approved',
     password: 'Root!Pass123',
     mustChangePassword: false,
     createdAt: '2025-01-01T00:00:00.000Z',
@@ -45,12 +53,12 @@ const seedUsers = (): StoredUser[] => [
     stats: { enrolled: 0, completed: 0, hours: 0, streak: 0 },
   }),
   mkUser({
-    id: 'u_admin_seed_1',
+    uid: 'u_admin_seed_1',
     firstName: 'Priya',
     lastName: 'Anand',
     email: 'priya.admin@edupath.app',
     role: 'admin',
-    status: 'active',
+    status: 'approved',
     password: 'Admin!Pass123',
     mustChangePassword: false,
     createdAt: '2025-02-10T09:30:00.000Z',
@@ -60,7 +68,7 @@ const seedUsers = (): StoredUser[] => [
     stats: { enrolled: 0, completed: 0, hours: 0, streak: 0 },
   }),
   mkUser({
-    id: 'u_admin_seed_2',
+    uid: 'u_admin_seed_2',
     firstName: 'Daniel',
     lastName: 'Okonkwo',
     email: 'daniel.admin@edupath.app',
@@ -75,12 +83,12 @@ const seedUsers = (): StoredUser[] => [
     stats: { enrolled: 0, completed: 0, hours: 0, streak: 0 },
   }),
   mkUser({
-    id: 'u_learner_demo',
+    uid: 'u_learner_demo',
     firstName: 'Anjali',
     lastName: 'Silva',
     email: 'anjali.silva@futurecx.com',
-    role: 'learner',
-    status: 'active',
+    role: 'student',
+    status: 'approved',
     password: 'Learner!Pass1',
     mustChangePassword: false,
     createdAt: '2025-03-12T08:00:00.000Z',
@@ -112,37 +120,37 @@ const record = (
   audit.push({
     id: genId('e'),
     at: now(),
-    actorId: actor?.id ?? 'system',
+    actorId: actor?.uid ?? 'system',
     actorEmail: actor?.email ?? 'system',
     action,
-    targetId: target?.id ?? null,
+    targetId: target?.uid ?? null,
     targetEmail: target?.email ?? null,
     detail,
   });
 };
 
-const findById = (id: string): StoredUser | undefined => users.find((u) => u.id === id);
+const findByUid = (uid: string): StoredUser | undefined => users.find((u) => u.uid === uid);
 const findByEmail = (email: string): StoredUser | undefined =>
   users.find((u) => u.email.toLowerCase() === email.toLowerCase());
 
-const requireActor = (actorId: string): StoredUser => {
-  const a = findById(actorId);
+const requireActor = (actorUid: string): StoredUser => {
+  const a = findByUid(actorUid);
   if (!a) throw new Error('Actor not found');
   if (a.role !== 'super_admin') throw new Error('Only a Super Admin may perform this action');
-  if (a.status !== 'active') throw new Error('Suspended accounts cannot act');
+  if (a.status !== 'approved') throw new Error('Suspended accounts cannot act');
   return a;
 };
 
-const requireAdminOrSuper = (actorId: string): StoredUser => {
-  const a = findById(actorId);
+const requireAdminOrSuper = (actorUid: string): StoredUser => {
+  const a = findByUid(actorUid);
   if (!a) throw new Error('Actor not found');
-  if (a.role === 'learner') throw new Error('Only Admins or Super Admins may perform this action');
-  if (a.status !== 'active') throw new Error('Inactive accounts cannot act');
+  if (a.role === 'student') throw new Error('Only Admins or Super Admins may perform this action');
+  if (a.status !== 'approved') throw new Error('Inactive accounts cannot act');
   return a;
 };
 
 const countActiveSuperAdmins = (): number =>
-  users.filter((u) => u.role === 'super_admin' && u.status === 'active').length;
+  users.filter((u) => u.role === 'super_admin' && u.status === 'approved').length;
 
 export type Page<T> = {
   items: T[];
@@ -222,7 +230,7 @@ export const authenticate = (
     record(null, 'auth.login_rejected', u, 'suspended');
     return { ok: false, reason: 'suspended' };
   }
-  if (u.status === 'pending') {
+  if (u.status === 'pending_approval') {
     record(null, 'auth.login_rejected', u, 'awaiting approval');
     return { ok: false, reason: 'pending' };
   }
@@ -259,12 +267,12 @@ export const registerLearner = (input: {
   if (findByEmail(input.email)) throw new ConflictError('An account with this email already exists');
 
   const u: StoredUser = mkUser({
-    id: genId('u'),
+    uid: genId('u'),
     firstName: input.firstName.trim(),
     lastName: input.lastName.trim(),
     email: input.email.trim(),
-    role: 'learner',
-    status: 'pending',
+    role: 'student',
+    status: 'pending_approval',
     password: input.password,
     mustChangePassword: false,
     createdAt: now(),
@@ -279,7 +287,7 @@ export const registerLearner = (input: {
     id: genNotifId(),
     at: now(),
     kind: 'registration',
-    userId: u.id,
+    userId: u.uid,
     userName: u.name,
     userEmail: u.email,
     status: 'pending',
@@ -289,16 +297,16 @@ export const registerLearner = (input: {
 };
 
 export const updateProfile = (
-  userId: string,
+  uid: string,
   patch: {
     firstName?: string;
     lastName?: string;
     email?: string;
     city?: string;
-    avatarUri?: string | null;
+    profilePhotoUrl?: string | null;
   },
 ): User => {
-  const u = findById(userId);
+  const u = findByUid(uid);
   if (!u) throw new Error('User not found');
   const next = {
     firstName: patch.firstName?.trim() ?? u.firstName,
@@ -311,22 +319,22 @@ export const updateProfile = (
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(next.email)) throw new Error('Enter a valid email');
   if (next.email.toLowerCase() !== u.email.toLowerCase()) {
     const clash = findByEmail(next.email);
-    if (clash && clash.id !== u.id) throw new ConflictError('An account with this email already exists');
+    if (clash && clash.uid !== u.uid) throw new ConflictError('An account with this email already exists');
   }
   u.firstName = next.firstName;
   u.lastName = next.lastName;
   u.email = next.email;
   u.city = next.city;
   u.name = `${next.firstName} ${next.lastName}`.trim();
-  if (Object.prototype.hasOwnProperty.call(patch, 'avatarUri')) {
-    u.avatarUri = patch.avatarUri ?? null;
+  if (Object.prototype.hasOwnProperty.call(patch, 'profilePhotoUrl')) {
+    u.profilePhotoUrl = patch.profilePhotoUrl ?? null;
   }
   record(u, 'profile.updated', u);
   return stripPassword(u);
 };
 
-export const changePassword = (userId: string, newPassword: string): User => {
-  const u = findById(userId);
+export const changePassword = (uid: string, newPassword: string): User => {
+  const u = findByUid(uid);
   if (!u) throw new Error('User not found');
   const policy = checkPasswordPolicy(newPassword);
   if (!policy.ok) throw new Error('Password must include ' + policy.reasons.join(', '));
@@ -341,7 +349,7 @@ export const changePassword = (userId: string, newPassword: string): User => {
 export const listAdmins = (opts: {
   page?: number;
   pageSize?: number;
-  status?: 'active' | 'suspended' | 'all';
+  status?: 'approved' | 'suspended' | 'all';
   includeSuperAdmins?: boolean;
 } = {}): Page<User> => {
   const { page = 1, pageSize = 20, status = 'all', includeSuperAdmins = true } = opts;
@@ -351,16 +359,16 @@ export const listAdmins = (opts: {
   return paginate(pool.map(stripPassword), page, pageSize);
 };
 
-export const getUser = (id: string): User | null => {
-  const u = findById(id);
+export const getUser = (uid: string): User | null => {
+  const u = findByUid(uid);
   return u ? stripPassword(u) : null;
 };
 
 export const createAdmin = (
-  actorId: string,
+  actorUid: string,
   input: { name: string; email: string; password: string },
 ): User => {
-  const actor = requireActor(actorId);
+  const actor = requireActor(actorUid);
   if (!input.name.trim()) throw new Error('Name is required');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email)) throw new Error('Valid email is required');
   const policy = checkPasswordPolicy(input.password);
@@ -369,12 +377,12 @@ export const createAdmin = (
 
   const parts = input.name.trim().split(/\s+/);
   const u: StoredUser = mkUser({
-    id: genId('u'),
+    uid: genId('u'),
     firstName: parts[0] ?? '',
     lastName: parts.slice(1).join(' ') || '—',
     email: input.email.trim(),
     role: 'admin',
-    status: 'active',
+    status: 'approved',
     password: input.password,
     mustChangePassword: true,
     createdAt: now(),
@@ -388,12 +396,12 @@ export const createAdmin = (
   return stripPassword(u);
 };
 
-export const suspendAdmin = (actorId: string, targetId: string): User => {
-  const actor = requireActor(actorId);
-  const t = findById(targetId);
+export const suspendAdmin = (actorUid: string, targetUid: string): User => {
+  const actor = requireActor(actorUid);
+  const t = findByUid(targetUid);
   if (!t) throw new Error('Account not found');
-  if (t.role === 'learner') throw new Error('Use the learner module to suspend learners');
-  if (t.id === actor.id) throw new Error('You cannot suspend yourself');
+  if (t.role === 'student') throw new Error('Use the learner module to suspend students');
+  if (t.uid === actor.uid) throw new Error('You cannot suspend yourself');
   if (t.role === 'super_admin' && countActiveSuperAdmins() <= 1) {
     throw new Error('At least one active Super Admin must remain');
   }
@@ -403,23 +411,23 @@ export const suspendAdmin = (actorId: string, targetId: string): User => {
   return stripPassword(t);
 };
 
-export const reactivateAdmin = (actorId: string, targetId: string): User => {
-  const actor = requireActor(actorId);
-  const t = findById(targetId);
+export const reactivateAdmin = (actorUid: string, targetUid: string): User => {
+  const actor = requireActor(actorUid);
+  const t = findByUid(targetUid);
   if (!t) throw new Error('Account not found');
-  if (t.role === 'learner') throw new Error('Use the learner module for learner accounts');
-  if (t.status === 'active') return stripPassword(t);
-  t.status = 'active';
+  if (t.role === 'student') throw new Error('Use the learner module for student accounts');
+  if (t.status === 'approved') return stripPassword(t);
+  t.status = 'approved';
   record(actor, 'admin.reactivate', t);
   return stripPassword(t);
 };
 
-export const deleteAdmin = (actorId: string, targetId: string): { ok: true } => {
-  const actor = requireActor(actorId);
-  const t = findById(targetId);
+export const deleteAdmin = (actorUid: string, targetUid: string): { ok: true } => {
+  const actor = requireActor(actorUid);
+  const t = findByUid(targetUid);
   if (!t) throw new Error('Account not found');
-  if (t.role === 'learner') throw new Error('Use the learner module for learner accounts');
-  if (t.id === actor.id) throw new Error('You cannot delete yourself');
+  if (t.role === 'student') throw new Error('Use the learner module for student accounts');
+  if (t.uid === actor.uid) throw new Error('You cannot delete yourself');
   if (t.role === 'super_admin' && countActiveSuperAdmins() <= 1) {
     throw new Error('At least one active Super Admin must remain');
   }
@@ -433,24 +441,26 @@ export const deleteAdmin = (actorId: string, targetId: string): { ok: true } => 
   return { ok: true };
 };
 
-export const promoteToSuperAdmin = (actorId: string, targetId: string): User => {
-  const actor = requireActor(actorId);
-  const t = findById(targetId);
+export const promoteToSuperAdmin = (actorUid: string, targetUid: string): User => {
+  const actor = requireActor(actorUid);
+  const t = findByUid(targetUid);
   if (!t) throw new Error('Account not found');
   if (t.role !== 'admin') throw new Error('Only Admins can be promoted to Super Admin');
-  if (t.status !== 'active') throw new Error('Reactivate the account before promoting');
+  if (t.status !== 'approved') throw new Error('Reactivate the account before promoting');
   t.role = 'super_admin';
+  t.roles = Array.from(new Set([...t.roles.filter((r) => r !== 'admin'), 'super_admin']));
   record(actor, 'admin.promote', t);
   return stripPassword(t);
 };
 
-export const demoteFromSuperAdmin = (actorId: string, targetId: string): User => {
-  const actor = requireActor(actorId);
-  const t = findById(targetId);
+export const demoteFromSuperAdmin = (actorUid: string, targetUid: string): User => {
+  const actor = requireActor(actorUid);
+  const t = findByUid(targetUid);
   if (!t) throw new Error('Account not found');
   if (t.role !== 'super_admin') throw new Error('Account is not a Super Admin');
   if (countActiveSuperAdmins() <= 1) throw new Error('At least one active Super Admin must remain');
   t.role = 'admin';
+  t.roles = Array.from(new Set([...t.roles.filter((r) => r !== 'super_admin'), 'admin']));
   record(actor, 'admin.demote', t);
   return stripPassword(t);
 };
@@ -476,7 +486,7 @@ export const getAuditLog = (
 export const listPendingRegistrations = (opts: { page?: number; pageSize?: number } = {}): Page<User> => {
   const { page = 1, pageSize = 50 } = opts;
   const pool = users
-    .filter((u) => u.role === 'learner' && u.status === 'pending')
+    .filter((u) => u.role === 'student' && u.status === 'pending_approval')
     .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
   return paginate(pool.map(stripPassword), page, pageSize);
 };
@@ -486,25 +496,25 @@ const updateRegistrationNotification = (userId: string, status: 'approved' | 're
   if (n) n.status = status;
 };
 
-export const approveRegistration = (actorId: string, targetId: string): User => {
-  const actor = requireAdminOrSuper(actorId);
-  const t = findById(targetId);
+export const approveRegistration = (actorUid: string, targetUid: string): User => {
+  const actor = requireAdminOrSuper(actorUid);
+  const t = findByUid(targetUid);
   if (!t) throw new Error('Registration request not found');
-  if (t.status !== 'pending') throw new Error('Only pending requests can be approved');
-  t.status = 'active';
+  if (t.status !== 'pending_approval') throw new Error('Only pending requests can be approved');
+  t.status = 'approved';
   record(actor, 'registration.approve', t);
-  updateRegistrationNotification(t.id, 'approved');
+  updateRegistrationNotification(t.uid, 'approved');
   return stripPassword(t);
 };
 
-export const rejectRegistration = (actorId: string, targetId: string): User => {
-  const actor = requireAdminOrSuper(actorId);
-  const t = findById(targetId);
+export const rejectRegistration = (actorUid: string, targetUid: string): User => {
+  const actor = requireAdminOrSuper(actorUid);
+  const t = findByUid(targetUid);
   if (!t) throw new Error('Registration request not found');
-  if (t.status !== 'pending') throw new Error('Only pending requests can be rejected');
+  if (t.status !== 'pending_approval') throw new Error('Only pending requests can be rejected');
   t.status = 'rejected';
   record(actor, 'registration.reject', t);
-  updateRegistrationNotification(t.id, 'rejected');
+  updateRegistrationNotification(t.uid, 'rejected');
   return stripPassword(t);
 };
 
@@ -523,14 +533,14 @@ export const markAdminNotificationsRead = (): void => {
 
 // Helpful re-exports for screens.
 export const roleLabel = (role: UserRole): string =>
-  role === 'super_admin' ? 'Super Admin' : role === 'admin' ? 'Admin' : 'Learner';
+  role === 'super_admin' ? 'Super Admin' : role === 'admin' ? 'Admin' : 'Student';
 
 // Internal cross-module helpers used by moduleService.ts only. Not for screens.
 export const _admin = {
   requireAdminOrSuper,
-  getStoredUser: (id: string) => findById(id),
+  getStoredUser: (uid: string) => findByUid(uid),
   strip: stripPassword,
   record: (actor: StoredUser | null, action: AuditAction, target: StoredUser | null, detail?: string) =>
     record(actor, action, target, detail),
-  allLearners: (): User[] => users.filter((u) => u.role === 'learner').map(stripPassword),
+  allStudents: (): User[] => users.filter((u) => u.role === 'student').map(stripPassword),
 };

@@ -6,6 +6,7 @@ import { colors, fontFamily, radii } from '@constants/theme';
 import { getUser, suspendStudent, reactivateStudent } from '@services/admin';
 import { useAuth } from '@navigation/authContext';
 import { formatDateTime, relativeTime } from '@utils/format';
+import { userStatusLabel } from '@utils/userStatusLabel';
 import type { AdminStackScreenProps } from '@navigation/types';
 
 const StudentDetailScreen = ({ route, navigation }: AdminStackScreenProps<'StudentDetail'>): JSX.Element => {
@@ -41,7 +42,7 @@ const StudentDetailScreen = ({ route, navigation }: AdminStackScreenProps<'Stude
       `${user.name} will lose access immediately. Suspension is reversible.`,
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Suspend', style: 'destructive', onPress: () => safe(() => suspendStudent(currentUser!.id, user.id)) },
+        { text: 'Suspend', style: 'destructive', onPress: () => safe(() => suspendStudent(currentUser!.uid, user.uid)) },
       ],
     );
 
@@ -60,19 +61,19 @@ const StudentDetailScreen = ({ route, navigation }: AdminStackScreenProps<'Stude
             </View>
           </View>
 
-          <KV label="Status" value={user.status} />
+          <KV label="Status" value={userStatusLabel(user.status)} />
           <KV label="Created" value={formatDateTime(user.createdAt)} />
           <KV label="Last login" value={user.lastLoginAt ? formatDateTime(user.lastLoginAt) : 'never'} />
           <KV label="Relative" value={relativeTime(user.lastLoginAt)} />
-          <KV label="ID" value={user.id} mono />
+          <KV label="UID" value={user.uid} mono />
         </View>
 
         <View style={styles.actions}>
           {user.status === 'suspended' ? (
-            <Button variant="primary" size="lg" block icon="play" onPress={() => safe(() => reactivateStudent(currentUser!.id, user.id))}>
+            <Button variant="primary" size="lg" block icon="play" onPress={() => safe(() => reactivateStudent(currentUser!.uid, user.uid))}>
               Reactivate
             </Button>
-          ) : user.status === 'active' ? (
+          ) : user.status === 'approved' ? (
             <Button
               variant="secondary"
               size="lg"
@@ -88,7 +89,7 @@ const StudentDetailScreen = ({ route, navigation }: AdminStackScreenProps<'Stude
             <View style={styles.note}>
               <Icon name="info" size={14} color={colors.info} />
               <Text style={styles.noteText}>
-                {user.status === 'pending'
+                {user.status === 'pending_approval'
                   ? 'Use the Pending registrations screen to approve or reject this account.'
                   : 'This account was rejected at registration.'}
               </Text>

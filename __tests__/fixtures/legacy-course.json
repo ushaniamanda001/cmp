@@ -1,0 +1,37 @@
+{
+  "_comment": "Pre-Sprint-3 flat Course shape (with syllabus -> SyllabusSection[].lessons[]). Frozen here for regression reference per sprint-03 acceptance criterion #6. The live shape is now src/types/course.ts with semesters -> subjects -> lessons.",
+  "id": "math-found",
+  "kind": "math",
+  "emblem": "calculator",
+  "tag": "Math",
+  "title": "Mathematics Foundations",
+  "short": "Algebra · Geometry · Statistics",
+  "instructor": "Dr. Priya Anand",
+  "rating": 4.8,
+  "students": "2,140",
+  "time": "4h 20m",
+  "lessons": "12 lessons",
+  "progress": 65,
+  "description": "A structured introduction to the mathematics topics most often tested across professional assessments.",
+  "syllabus": [
+    {
+      "id": "s1",
+      "title": "Semester 1 · Foundations",
+      "lessons": [
+        { "id": "l1-1", "title": "Number sense & operations", "time": "18 min", "status": "done" },
+        { "id": "l1-2", "title": "Fractions, decimals, percents", "time": "22 min", "status": "done" },
+        { "id": "l1-3", "title": "Algebra: linear equations", "time": "26 min", "status": "active", "lessonNum": 8 },
+        { "id": "l1-4", "title": "Algebra: inequalities", "time": "20 min", "status": "todo" }
+      ]
+    },
+    {
+      "id": "s2",
+      "title": "Semester 2 · Applications",
+      "lessons": [
+        { "id": "l2-1", "title": "Geometry foundations", "time": "24 min", "status": "todo" },
+        { "id": "l2-2", "title": "Measurement", "time": "18 min", "status": "todo" },
+        { "id": "l2-3", "title": "Data & statistics", "time": "28 min", "status": "todo" }
+      ]
+    }
+  ]
+}

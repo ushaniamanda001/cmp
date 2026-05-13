@@ -5,6 +5,7 @@ import { AppBar, Button, Icon } from '@components/index';
 import { colors, fontFamily, radii } from '@constants/theme';
 import { useAuth } from '@navigation/authContext';
 import { checkPasswordPolicy, passwordPolicyHint } from '@utils/passwordPolicy';
+import { apiErrorMessage, fieldErrorsLine } from '@utils/apiErrorMessages';
 import type { AppStackScreenProps } from '@navigation/types';
 
 const ChangePasswordScreen = ({ navigation }: AppStackScreenProps<'ChangePassword'>): JSX.Element => {
@@ -14,7 +15,7 @@ const ChangePasswordScreen = ({ navigation }: AppStackScreenProps<'ChangePasswor
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const submit = () => {
+  const submit = async () => {
     setError(null);
     const policy = checkPasswordPolicy(pwd);
     if (!policy.ok) {
@@ -27,10 +28,11 @@ const ChangePasswordScreen = ({ navigation }: AppStackScreenProps<'ChangePasswor
     }
     setSubmitting(true);
     try {
-      changePassword(pwd);
+      await changePassword(pwd);
       navigation.goBack();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not change password');
+      const inline = fieldErrorsLine(e);
+      setError(inline ?? apiErrorMessage(e));
     } finally {
       setSubmitting(false);
     }

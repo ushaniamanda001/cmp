@@ -31,7 +31,7 @@ const PendingRegistrationsScreen = ({ onBack }: Props): JSX.Element => {
           style: kind === 'reject' ? 'destructive' : 'default',
           onPress: () => {
             try {
-              fn(currentUser.id, user.id);
+              fn(currentUser.uid, user.uid);
               bump();
             } catch (e) {
               Alert.alert('Action failed', e instanceof Error ? e.message : 'Unknown error');
@@ -53,7 +53,7 @@ const PendingRegistrationsScreen = ({ onBack }: Props): JSX.Element => {
 
       <FlatList
         data={data.items}
-        keyExtractor={(u) => u.id}
+        keyExtractor={(u) => u.uid}
         contentContainerStyle={styles.list}
         ItemSeparatorComponent={() => <View style={styles.sep} />}
         ListHeaderComponent={

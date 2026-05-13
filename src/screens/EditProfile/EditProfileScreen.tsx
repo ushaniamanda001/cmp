@@ -15,6 +15,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { AppBar, Avatar, Button, Icon } from '@components/index';
 import { colors, fontFamily, radii } from '@constants/theme';
 import { useAuth } from '@navigation/authContext';
+import { apiErrorMessage, fieldErrorsLine } from '@utils/apiErrorMessages';
 import type { AppStackScreenProps } from '@navigation/types';
 
 const EditProfileScreen = ({ navigation }: AppStackScreenProps<'EditProfile'>): JSX.Element => {
@@ -22,7 +23,7 @@ const EditProfileScreen = ({ navigation }: AppStackScreenProps<'EditProfile'>): 
   const [firstName, setFirstName] = useState(currentUser?.firstName ?? '');
   const [lastName, setLastName] = useState(currentUser?.lastName ?? '');
   const [email, setEmail] = useState(currentUser?.email ?? '');
-  const [avatarUri, setAvatarUri] = useState<string | null>(currentUser?.avatarUri ?? null);
+  const [profilePhotoUrl, setProfilePhotoUrl] = useState<string | null>(currentUser?.profilePhotoUrl ?? null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -30,16 +31,17 @@ const EditProfileScreen = ({ navigation }: AppStackScreenProps<'EditProfile'>): 
     firstName !== (currentUser?.firstName ?? '') ||
     lastName !== (currentUser?.lastName ?? '') ||
     email !== (currentUser?.email ?? '') ||
-    avatarUri !== (currentUser?.avatarUri ?? null);
+    profilePhotoUrl !== (currentUser?.profilePhotoUrl ?? null);
 
-  const submit = () => {
+  const submit = async () => {
     setError(null);
     setSubmitting(true);
     try {
-      updateProfile({ firstName, lastName, email, avatarUri });
+      await updateProfile({ firstName, lastName, email, profilePhotoUrl });
       navigation.goBack();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not update profile');
+      const inline = fieldErrorsLine(e);
+      setError(inline ?? apiErrorMessage(e));
     } finally {
       setSubmitting(false);
     }
@@ -61,7 +63,7 @@ const EditProfileScreen = ({ navigation }: AppStackScreenProps<'EditProfile'>): 
       quality: 0.7,
     });
     if (!result.canceled && result.assets[0]?.uri) {
-      setAvatarUri(result.assets[0].uri);
+      setProfilePhotoUrl(result.assets[0].uri);
     }
   };
 
@@ -80,7 +82,7 @@ const EditProfileScreen = ({ navigation }: AppStackScreenProps<'EditProfile'>): 
       quality: 0.7,
     });
     if (!result.canceled && result.assets[0]?.uri) {
-      setAvatarUri(result.assets[0].uri);
+      setProfilePhotoUrl(result.assets[0].uri);
     }
   };
 
@@ -89,8 +91,8 @@ const EditProfileScreen = ({ navigation }: AppStackScreenProps<'EditProfile'>): 
       { text: 'Take photo', onPress: takePhoto },
       { text: 'Choose from library', onPress: pickFromLibrary },
     ];
-    if (avatarUri) {
-      buttons.push({ text: 'Remove photo', style: 'destructive', onPress: () => setAvatarUri(null) });
+    if (profilePhotoUrl) {
+      buttons.push({ text: 'Remove photo', style: 'destructive', onPress: () => setProfilePhotoUrl(null) });
     }
     buttons.push({ text: 'Cancel', style: 'cancel' });
     Alert.alert('Profile picture', 'Choose a source', buttons);
@@ -109,14 +111,14 @@ const EditProfileScreen = ({ navigation }: AppStackScreenProps<'EditProfile'>): 
           <View style={styles.avatarBlock}>
             <Pressable onPress={changeAvatar} accessibilityRole="button" accessibilityLabel="Change profile picture">
               <View>
-                <Avatar name={previewName} size={88} src={avatarUri ?? undefined} />
+                <Avatar name={previewName} size={88} src={profilePhotoUrl ?? undefined} />
                 <View style={styles.cameraBadge}>
                   <Icon name="camera" size={14} color={colors.white} />
                 </View>
               </View>
             </Pressable>
             <Pressable onPress={changeAvatar} hitSlop={8}>
-              <Text style={styles.changeLink}>{avatarUri ? 'Change photo' : 'Add photo'}</Text>
+              <Text style={styles.changeLink}>{profilePhotoUrl ? 'Change photo' : 'Add photo'}</Text>
             </Pressable>
             <Text style={styles.previewName}>{previewName}</Text>
             <Text style={styles.previewSub}>Tap your avatar to take or choose a photo.</Text>

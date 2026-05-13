@@ -25,21 +25,34 @@ const SignInScreen = ({ navigation }: AuthStackScreenProps<'SignIn'>): JSX.Eleme
   const [keep, setKeep] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [resetSent, setResetSent] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const { signIn, sendPasswordResetEmail } = useAuth();
 
-  const onSubmit = () => {
+  const onSubmit = async () => {
     setError(null);
     setResetSent(false);
-    const r = signIn(email.trim(), pwd);
-    if (!r.ok) setError(REJECTION_MESSAGES[r.reason]);
+    setSubmitting(true);
+    try {
+      const r = await signIn(email.trim(), pwd);
+      if (!r.ok) setError(REJECTION_MESSAGES[r.reason]);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Sign in failed. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const onForgot = () => {
+  const onForgot = async () => {
     if (!email.trim()) {
       setError('Enter your email above first, then tap Forgot.');
       return;
     }
-    sendPasswordResetEmail(email.trim());
+    try {
+      await sendPasswordResetEmail(email.trim());
+    } catch {
+      // Always show the same neutral message regardless of outcome — never
+      // reveal whether an account exists.
+    }
     setError(null);
     setResetSent(true);
   };
@@ -116,8 +129,8 @@ const SignInScreen = ({ navigation }: AuthStackScreenProps<'SignIn'>): JSX.Eleme
           </Pressable>
         </View>
 
-        <Button variant="primary" size="lg" block iconAfter="arrow-right" onPress={onSubmit}>
-          Sign in
+        <Button variant="primary" size="lg" block iconAfter="arrow-right" onPress={onSubmit} disabled={submitting}>
+          {submitting ? 'Signing in…' : 'Sign in'}
         </Button>
 
         <View style={styles.footer}>

@@ -33,7 +33,7 @@ const CourseEditorScreen = ({ route, navigation }: AdminStackScreenProps<'Course
     }
     try {
       const next: AdminCourseStatus = publishOnSave ? 'published' : status;
-      const saved = upsertCourse(currentUser.id, {
+      const saved = upsertCourse(currentUser.uid, {
         id: savedId ?? undefined,
         title,
         description,
@@ -57,7 +57,7 @@ const CourseEditorScreen = ({ route, navigation }: AdminStackScreenProps<'Course
   const togglePublish = () => {
     if (!savedId || !currentUser) return;
     try {
-      const next = status === 'published' ? unpublishCourse(currentUser.id, savedId) : publishCourse(currentUser.id, savedId);
+      const next = status === 'published' ? unpublishCourse(currentUser.uid, savedId) : publishCourse(currentUser.uid, savedId);
       setStatus(next.status);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not change status');

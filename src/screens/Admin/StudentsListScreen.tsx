@@ -7,23 +7,24 @@ import { listStudents } from '@services/admin';
 import type { User, UserStatus } from '@models/user';
 import type { AdminStackScreenProps } from '@navigation/types';
 import { formatDate, relativeTime } from '@utils/format';
+import { userStatusLabel } from '@utils/userStatusLabel';
 
 const PAGE_SIZE = 20;
 type StatusFilter = 'all' | UserStatus;
 
 const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
   { value: 'all', label: 'All' },
-  { value: 'pending', label: 'Pending' },
-  { value: 'active', label: 'Approved' },
+  { value: 'pending_approval', label: 'Pending' },
+  { value: 'approved', label: 'Approved' },
   { value: 'rejected', label: 'Rejected' },
   { value: 'suspended', label: 'Suspended' },
 ];
 
-const STATUS_TONE: Record<UserStatus, { bg: string; fg: string; label: string }> = {
-  active: { bg: colors.successBg, fg: colors.successDeep, label: 'Approved' },
-  pending: { bg: colors.warningBg, fg: colors.warning, label: 'Pending' },
-  rejected: { bg: colors.errorBg, fg: colors.error, label: 'Rejected' },
-  suspended: { bg: colors.errorBg, fg: colors.error, label: 'Suspended' },
+const STATUS_TONE: Record<UserStatus, { bg: string; fg: string }> = {
+  approved:         { bg: colors.successBg, fg: colors.successDeep },
+  pending_approval: { bg: colors.warningBg, fg: colors.warning },
+  rejected:         { bg: colors.errorBg,   fg: colors.error },
+  suspended:        { bg: colors.errorBg,   fg: colors.error },
 };
 
 const StudentsListScreen = ({ navigation }: AdminStackScreenProps<'StudentsList'>): JSX.Element => {
@@ -77,7 +78,7 @@ const StudentsListScreen = ({ navigation }: AdminStackScreenProps<'StudentsList'
 
       <FlatList
         data={data.items}
-        keyExtractor={(u) => u.id}
+        keyExtractor={(u) => u.uid}
         contentContainerStyle={styles.list}
         ItemSeparatorComponent={() => <View style={styles.sep} />}
         ListHeaderComponent={
@@ -91,7 +92,7 @@ const StudentsListScreen = ({ navigation }: AdminStackScreenProps<'StudentsList'
             <Text style={styles.emptyText}>No students match these filters.</Text>
           </View>
         }
-        renderItem={({ item }) => <Row user={item} onPress={() => navigation.navigate('StudentDetail', { userId: item.id })} />}
+        renderItem={({ item }) => <Row user={item} onPress={() => navigation.navigate('StudentDetail', { userId: item.uid })} />}
         ListFooterComponent={
           data.totalPages > 1 ? (
             <View style={styles.pagi}>
@@ -129,7 +130,7 @@ const Row = ({ user, onPress }: { user: User; onPress: () => void }) => {
         </Text>
       </View>
       <View style={[styles.pill, { backgroundColor: tone.bg }]}>
-        <Text style={[styles.pillText, { color: tone.fg }]}>{tone.label}</Text>
+        <Text style={[styles.pillText, { color: tone.fg }]}>{userStatusLabel(user.status)}</Text>
       </View>
     </Pressable>
   );
